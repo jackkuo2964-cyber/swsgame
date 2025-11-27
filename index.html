@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GNC 活力充能挑戰賽 - 雲端版</title>
+    <style>
+        /* CSS Reset & Basic Style */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', 'Microsoft JhengHei', sans-serif;
+            background-color: #f4f4f4;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .game-wrapper {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ffffff 0%, #f9f9f9 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Views Management */
+        .view {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+            animation: fadeIn 0.5s;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Branding */
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #E51837;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #333;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        /* Form Styling */
+        .input-group {
+            width: 100%;
+            max-width: 320px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .input-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-field:focus {
+            border-color: #E51837;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            width: 100%;
+            max-width: 320px;
+            padding: 18px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: white;
+            background-color: #E51837;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(229, 24, 55, 0.4);
+            margin-top: 20px;
+            transition: 0.2s;
+        }
+        
+        .btn-primary:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary:disabled {
+            background-color: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Game UI */
+        .energy-bar-container {
+            width: 120px;
+            height: 300px;
+            border: 4px solid #333;
+            border-radius: 20px;
+            background-color: #e0e0e0;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end;
+            margin: 20px 0;
+        }
+
+        .energy-fill {
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(to top, #ff9a9e 0%, #E51837 100%);
+            transition: height 0.1s ease-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .timer {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #333;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tap-instruction {
+            margin-top: 10px;
+            font-size: 1.2rem;
+            color: #666;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Result Box */
+        .result-box {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 80%;
+            width: 300px;
+        }
+
+        .prize-name {
+            font-size: 2rem;
+            color: #E51837;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.9);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid #E51837;
+            border-top: 4px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            animation: fall linear forwards;
+            z-index: 999;
+        }
+        @keyframes fall { to { transform: translateY(100vh) rotate(720deg); } }
+
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+
+    <!-- VIEW 1: LOGIN -->
+    <div id="view-login" class="view active">
+        <div class="logo">GNC</div>
+        <div class="subtitle">活力充能挑戰賽</div>
+        
+        <div class="input-group">
+            <label class="input-label">您的姓氏</label>
+            <input type="text" id="inputName" class="input-field" placeholder="例如：林" autocomplete="off">
+        </div>
+
+        <div class="input-group">
+            <label class="input-label">手機號碼</label>
+            <input type="tel" id="inputPhone" class="input-field" placeholder="09xxxxxxxx" maxlength="10" autocomplete="off">
+        </div>
+
+        <button class="btn-primary" onclick="submitForm()">開始挑戰</button>
+        <p style="font-size: 0.8rem; color:#999; margin-top:15px;">*資料將自動傳送至雲端系統</p>
+    </div>
+
+    <!-- VIEW 2: GAME -->
+    <div id="view-game" class="view">
+        <div class="timer" id="timer">5.00</div>
+        
+        <div class="energy-bar-container">
+            <div class="energy-fill" id="energyFill"></div>
+        </div>
+
+        <div class="tap-instruction">狂點按鈕！</div>
+        
+        <button class="btn-primary" id="btnTap" onclick="tapAction()" style="margin-top: auto; margin-bottom: 50px;">
+            點擊充能
+        </button>
+    </div>
+
+    <!-- VIEW 3: RESULT -->
+    <div id="view-result" class="view">
+        <div class="result-box">
+            <h2>🎉 資料已傳送</h2>
+            <p>親愛的 <span id="displayName"></span> 先生/小姐</p>
+            <p>恭喜獲得：</p>
+            <div class="prize-name" id="displayPrize">...</div>
+            <p style="color:#666; font-size:0.9rem;">請向店員出示此畫面兌換</p>
+            <button class="btn-primary" onclick="resetToHome()">完成 (返回首頁)</button>
+        </div>
+    </div>
+    
+    <!-- Loading Overlay -->
+    <div id="loading" class="loading-overlay">
+        <div class="spinner"></div>
+        <p style="margin-top: 15px; color: #E51837; font-weight: bold;">正在連線雲端資料庫...</p>
+    </div>
+
+</div>
+
+<script>
+    // ==========================================
+    // ⚠️ 設定區：您的 Google Apps Script 網址
+    // ==========================================
+    const scriptURL = "https://script.google.com/macros/s/AKfycbwZMjxsQPkdEzjrLMOKoQbIciIBTCSyClXUz2eR7PU64MwvYtXFCf8albpMFHdMAm6VEg/exec"; 
+    
+    
+    // 獎項設定
+    const prizes = [
+        { name: "立即折抵 $100", chance: 0.5 },
+        { name: "品牌托特包 1 個", chance: 0.3 },
+        { name: "維生素B群 (體驗組)", chance: 0.2 }
+    ];
+
+    let currentUser = { name: "", phone: "" };
+    let score = 0;
+    let timeLeft = 5.00;
+    let timerInterval;
+    let isPlaying = false;
+
+    // 頁面切換
+    function showView(viewId) {
+        document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+    }
+
+    // 表單提交
+    function submitForm() {
+        const name = document.getElementById('inputName').value.trim();
+        const phone = document.getElementById('inputPhone').value.trim();
+
+        if (name === "") { alert("請輸入姓氏"); return; }
+        const phoneRegex = /^09\d{8}$/;
+        if (!phoneRegex.test(phone)) { alert("請輸入正確的 10 碼手機號碼"); return; }
+
+        currentUser.name = name;
+        currentUser.phone = phone;
+        startGame();
+    }
+
+    // 遊戲邏輯
+    function startGame() {
+        showView('view-game');
+        score = 0;
+        timeLeft = 5.00;
+        isPlaying = true;
+        document.getElementById('energyFill').style.height = '0%';
+        document.getElementById('timer').innerText = "5.00";
+        document.getElementById('btnTap').disabled = false;
+        document.getElementById('btnTap').innerText = "點擊充能";
+
+        timerInterval = setInterval(() => {
+            timeLeft -= 0.01;
+            // 防止出現負數顯示
+            if (timeLeft < 0) timeLeft = 0;
+            document.getElementById('timer').innerText = timeLeft.toFixed(2);
+            if (timeLeft <= 0) { endGame(); }
+        }, 10);
+    }
+
+    function tapAction() {
+        if (!isPlaying) return;
+        score++;
+        // 調整難度：每下 5%，共需 20 下
+        let fillHeight = Math.min(score * 5, 100); 
+        document.getElementById('energyFill').style.height = fillHeight + '%';
+
+        // 判斷是否充能完畢
+        if (fillHeight >= 100) {
+            endGame();
+        }
+    }
+
+    function endGame() {
+        if (!isPlaying) return; // 防止重複觸發
+        isPlaying = false;
+        clearInterval(timerInterval);
+        // 如果是達標結束，時間可能還沒歸零，這裡不強制顯示 0.00，保留剩餘時間讓玩家有成就感
+        // document.getElementById('timer').innerText = "0.00"; 
+        
+        document.getElementById('btnTap').disabled = true;
+        document.getElementById('btnTap').innerText = "充能完成！";
+        
+        // 稍微延遲一下再顯示結果，讓玩家看到滿格的狀態
+        setTimeout(determinePrizeAndSend, 800);
+    }
+
+    // 決定獎項並發送資料
+    function determinePrizeAndSend() {
+        // 1. 抽獎
+        let random = Math.random();
+        let currentChance = 0;
+        let selectedPrize = prizes[0].name;
+
+        for (let prize of prizes) {
+            currentChance += prize.chance;
+            if (random < currentChance) {
+                selectedPrize = prize.name;
+                break;
+            }
+        }
+
+        // 2. 顯示 Loading
+        document.getElementById('loading').style.display = 'flex';
+
+        // 3. 準備資料
+        const formData = {
+            name: currentUser.name,
+            phone: currentUser.phone,
+            prize: selectedPrize
+        };
+
+        // 4. 發送至 Google Sheets
+        fetch(scriptURL, {
+            method: 'POST',
+            mode: 'no-cors', 
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(() => {
+            // 因為用 no-cors，我們假設只要沒報錯就是成功發出了
+            showResult(selectedPrize);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert("網路連線不穩，資料可能未送出，請截圖保留畫面。");
+            showResult(selectedPrize);
+        });
+    }
+
+    function showResult(prize) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('displayName').innerText = currentUser.name;
+        document.getElementById('displayPrize').innerText = prize;
+        showView('view-result');
+        createConfetti();
+    }
+
+    function resetToHome() {
+        document.getElementById('inputName').value = "";
+        document.getElementById('inputPhone').value = "";
+        document.querySelectorAll('.confetti').forEach(e => e.remove());
+        showView('view-login');
+    }
+
+    function createConfetti() {
+        const colors = ['#E51837', '#f1c40f', '#2ecc71', '#3498db'];
+        for (let i = 0; i < 50; i++) {
+            const confetti = document.createElement('div');
+            confetti.classList.add('confetti');
+            confetti.style.left = Math.random() * 100 + 'vw';
+            confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            confetti.style.animationDuration = Math.random() * 2 + 1 + 's';
+            document.body.appendChild(confetti);
+        }
+    }
+</script>
+</body>
+</html>
